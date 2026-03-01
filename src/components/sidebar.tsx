@@ -53,7 +53,7 @@ export function Sidebar({
   return (
     <div
       data-collapsed={isCollapsed}
-      className="relative justify-between group lg:bg-accent/20 lg:dark:bg-card/35 flex flex-col h-full gap-4 p-2 data-[collapsed=true]:p-2 "
+      className="relative justify-between group lg:bg-zinc-50 lg:dark:bg-[#080808] border-r border-border/50 flex flex-col h-full gap-4 p-2 data-[collapsed=true]:p-2"
     >
       <div className=" flex flex-col justify-between p-2 max-h-fit overflow-y-auto">
         <Button
@@ -82,7 +82,7 @@ export function Sidebar({
         </Button>
 
         <div className="flex flex-col pt-10 gap-2">
-          <p className="pl-4 text-xs text-muted-foreground">Your chats</p>
+          <p className="pl-4 text-[10px] font-medium tracking-widest uppercase text-muted-foreground/60">Conversations</p>
           <Suspense fallback>
             {chats &&
               Object.entries(chats)
@@ -106,7 +106,7 @@ export function Sidebar({
                   >
                     <div className="flex gap-3 items-center truncate">
                       <div className="flex flex-col">
-                        <span className="text-xs font-normal ">
+                        <span className="text-sm font-medium truncate max-w-[140px]">
                           {chat.title ||
                             (chat.messages.length > 0
                               ? chat.messages[0].content.slice(0, 50)

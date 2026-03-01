@@ -2,62 +2,141 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   LocalMind Design System — B&W Glass
+   Font: Outfit via CSS variable --font-outfit (loaded in layout.tsx)
+───────────────────────────────────────────────────────────────────────────── */
+
 @layer base {
+
+  /* ── Light tokens ──────────────────────────────────────────────── */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --background: 0 0% 96%;
+    --foreground: 0 0% 8%;
+
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 0 0% 8%;
+
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
+    --popover-foreground: 0 0% 8%;
+
+    --primary: 0 0% 8%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+
+    --secondary: 0 0% 92%;
+    --secondary-foreground: 0 0% 8%;
+
+    --muted: 0 0% 92%;
+    --muted-foreground: 0 0% 44%;
+
+    --accent: 0 0% 92%;
+    --accent-foreground: 0 0% 8%;
+
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 1rem;
+
+    --border: 0 0% 86%;
+    --input: 0 0% 92%;
+    --ring: 0 0% 14%;
+
+    --radius: 0.75rem;
   }
 
+  /* ── Dark tokens ───────────────────────────────────────────────── */
   .dark {
-    --background: 0 0% 9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 12%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 12%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-  }
-}
+    --background: 0 0% 4%;
+    /* #0a0a0a – near-true-black */
+    --foreground: 0 0% 93%;
 
-@layer base {
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 93%;
+
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 93%;
+
+    --primary: 0 0% 93%;
+    --primary-foreground: 0 0% 5%;
+
+    --secondary: 0 0% 11%;
+    --secondary-foreground: 0 0% 88%;
+
+    --muted: 0 0% 11%;
+    --muted-foreground: 0 0% 52%;
+
+    --accent: 0 0% 12%;
+    --accent-foreground: 0 0% 88%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 0 0% 15%;
+    --input: 0 0% 12%;
+    --ring: 0 0% 65%;
+  }
+
+  /* ── Base resets ───────────────────────────────────────────────── */
   * {
     @apply border-border;
   }
+
+  html {
+    font-size: 15.5px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "ss02", "cv01";
+    letter-spacing: -0.015em;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
+
+  /* ── Dot-matrix background for dark mode ──────────────────────── */
+  .dark body {
+    background-color: hsl(0 0% 4%);
+    background-image: radial-gradient(circle,
+        hsl(0 0% 22% / 0.55) 1px,
+        transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Selection */
+  ::selection {
+    background: hsl(0 0% 20% / 0.2);
+  }
+
+  .dark ::selection {
+    background: hsl(0 0% 88% / 0.15);
+  }
 }
 
+/* ── Scrollbar ────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+  transition: background 0.3s;
+}
+
+/* Only show thumb when the element itself is hovered */
+*:hover::-webkit-scrollbar-thumb {
+  background: hsl(0 0% 50% / 0.3);
+}
+
+*:hover::-webkit-scrollbar-thumb:hover {
+  background: hsl(0 0% 50% / 0.55);
+}
+
+/* ── Scroll anchor ────────────────────────────────────────────────── */
 #scroller * {
   overflow-anchor: none;
 }
@@ -67,28 +146,89 @@
   height: 1px;
 }
 
-:root {
-  --scrollbar-thumb-color: #ccc;
-  --scrollbar-thumb-hover-color: #aaa;
+/* ─────────────────────────────────────────────────────────────────────────────
+   Utility classes
+───────────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* Frosted-glass panel – light */
+  .glass-light {
+    background: hsl(0 0% 100% / 0.65);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid hsl(0 0% 100% / 0.5);
+  }
+
+  /* Frosted-glass panel – dark */
+  .glass-dark {
+    background: hsl(0 0% 100% / 0.04);
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    border: 1px solid hsl(0 0% 100% / 0.08);
+  }
+
+  /* Auto-switches with .dark class */
+  .glass {
+    @apply glass-light dark:glass-dark;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(0 0% 8%), hsl(0 0% 42%));
+  }
+
+  .dark .gradient-text {
+    background-image: linear-gradient(135deg, hsl(0 0% 98%), hsl(0 0% 60%));
+  }
+
+  /* Glowing ring on focus-within */
+  .focus-ring:focus-within {
+    outline: none;
+    box-shadow: 0 0 0 2px hsl(0 0% 100% / 0.1), 0 0 0 4px hsl(0 0% 100% / 0.05);
+  }
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ─────────────────────────────────────────────────────────────────────────────
+   Chat input wrapper — glass with glow
+───────────────────────────────────────────────────────────────────────────── */
+.chat-input-wrapper {
+  background: hsl(0 0% 94%);
+  border: 1px solid hsl(0 0% 84%);
+  border-radius: var(--radius);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb-color);
-  border-radius: 999px;
-  transition: width 0.3s, height 0.3s, visibility 0.3s;
+.chat-input-wrapper:focus-within {
+  border-color: hsl(0 0% 55%);
+  box-shadow: 0 0 0 3px hsl(0 0% 10% / 0.07);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover-color);
+.dark .chat-input-wrapper {
+  background: hsl(0 0% 7% / 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid hsl(0 0% 100% / 0.07);
 }
 
-::-webkit-scrollbar-thumb:not(:hover) {
-  width: 0;
-  height: 0;
-  visibility: hidden;
+.dark .chat-input-wrapper:focus-within {
+  border-color: hsl(0 0% 100% / 0.22);
+  box-shadow: 0 0 0 3px hsl(0 0% 100% / 0.04), inset 0 0 40px hsl(0 0% 100% / 0.02);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Code blocks in chat
+───────────────────────────────────────────────────────────────────────────── */
+pre {
+  background: hsl(0 0% 95%) !important;
+  border: 1px solid hsl(0 0% 87%);
+  border-radius: 0.6rem;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.dark pre {
+  background: hsl(0 0% 7%) !important;
+  border: 1px solid hsl(0 0% 15%);
+  border-radius: 0.6rem;
 }

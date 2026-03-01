@@ -205,9 +205,9 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
             alt="LocalMind"
             width={80}
             height={80}
-            className="h-20 w-20 object-contain dark:invert"
+            className="h-20 w-20 object-contain dark:invert drop-shadow-lg"
           />
-          <p className="text-center text-base text-muted-foreground">
+          <p className="text-center text-xl font-semibold gradient-text tracking-tight">
             How can I help you today?
           </p>
 

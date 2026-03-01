@@ -15,6 +15,7 @@ import {
 import ButtonWithTooltip from "../button-with-tooltip";
 import { Button } from "../ui/button";
 import CodeDisplayBlock from "../code-display-block";
+import useChatStore from "@/app/hooks/useChatStore";
 
 export type ChatMessageProps = {
   message: Message;
@@ -39,6 +40,8 @@ const MOTION_CONFIG = {
 
 function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
   const [isCopied, setIsCopied] = useState<boolean>(false);
+  const userName = useChatStore((state) => state.userName);
+  const userInitials = userName.substring(0, 2).toUpperCase();
 
   // Extract "think" content from Deepseek R1 models and clean message (rest) content
   const { thinkContent, cleanContent } = useMemo(() => {
@@ -146,7 +149,7 @@ function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
           width={6}
           height={6}
           className="object-contain dark:invert"
-          fallback={message.role === "user" ? "US" : ""}
+          fallback={message.role === "user" ? userInitials : ""}
         />
         <ChatBubbleMessage>
           {renderThinkingProcess()}

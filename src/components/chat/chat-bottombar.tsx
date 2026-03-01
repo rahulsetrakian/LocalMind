@@ -143,7 +143,7 @@ export default function ChatBottombar({
       <AnimatePresence initial={false}>
         <form
           onSubmit={handleSubmitWithFiles}
-          className="w-full items-center flex flex-col bg-accent dark:bg-card rounded-lg"
+          className="chat-input-wrapper w-full items-center flex flex-col bg-accent dark:bg-card rounded-[var(--radius)]"
         >
           <ChatInput
             value={input}
