@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 import { Message } from "ai/react";
 import { ChatRequestOptions } from "ai";
 import { CheckIcon, CopyIcon } from "@radix-ui/react-icons";
-import { RefreshCcw } from "lucide-react";
+import { RefreshCcw, Code2, SquarePen } from "lucide-react";
 import Image from "next/image";
 import {
   ChatBubble,
@@ -16,12 +16,17 @@ import ButtonWithTooltip from "../button-with-tooltip";
 import { Button } from "../ui/button";
 import CodeDisplayBlock from "../code-display-block";
 import useChatStore from "@/app/hooks/useChatStore";
+import ThinkingBlock from "./ThinkingBlock";
+import ToolCallBlock from "./ToolCallBlock";
+import AgenticAnnotationBlock from "./AgenticAnnotationBlock";
+import { cn } from "@/lib/utils";
 
 export type ChatMessageProps = {
   message: Message;
   isLast: boolean;
   isLoading: boolean | undefined;
   reload: (chatRequestOptions?: ChatRequestOptions) => Promise<string | null | undefined>;
+  setEditPrompt?: (content: string) => void;
 };
 
 const MOTION_CONFIG = {
@@ -38,10 +43,15 @@ const MOTION_CONFIG = {
   },
 };
 
-function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
+function ChatMessage({ message, isLast, isLoading, reload, setEditPrompt }: ChatMessageProps) {
   const [isCopied, setIsCopied] = useState<boolean>(false);
+  const [showRaw, setShowRaw] = useState(false);
   const userName = useChatStore((state) => state.userName);
+  const showThinking = useChatStore((state) => state.showThinking);
   const userInitials = userName.substring(0, 2).toUpperCase();
+
+  // Is this message actively streaming?
+  const isStreaming = isLast && isLoading && message.role === "assistant";
 
   // Extract "think" content from Deepseek R1 models and clean message (rest) content
   const { thinkContent, cleanContent } = useMemo(() => {
@@ -50,11 +60,16 @@ function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
       return match ? match[1].trim() : null;
     };
 
+    let extractedThink = message.role === "assistant" ? getThinkContent(message.content) : null;
+    if (!extractedThink && message.role === "assistant" && (message as any).reasoning) {
+      extractedThink = (message as any).reasoning;
+    }
+
     return {
-      thinkContent: message.role === "assistant" ? getThinkContent(message.content) : null,
+      thinkContent: extractedThink,
       cleanContent: message.content.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trim(),
     };
-  }, [message.content, message.role]);
+  }, [message.content, message.role, (message as any).reasoning]);
 
   const contentParts = useMemo(() => cleanContent.split("```"), [cleanContent]);
 
@@ -81,17 +96,15 @@ function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
     </div>
   );
 
-  const renderThinkingProcess = () => (
+  // Always shows ThinkingBlock when there's think content.
+  // showThinking controls whether it starts expanded (like Claude's fold/unfold).
+  const renderThinkingProcess = () =>
     thinkContent && message.role === "assistant" && (
-      <details className="mb-2 text-sm" open>
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-          Thinking process
-        </summary>
-        <div className="mt-2 text-muted-foreground">
-          <Markdown remarkPlugins={[remarkGfm]}>{thinkContent}</Markdown>
-        </div>
-      </details>
-    )
+      <ThinkingBlock content={thinkContent} isStreaming={isStreaming} defaultOpen={showThinking} />
+    );
+
+  const renderAnnotations = () => (
+    <AgenticAnnotationBlock annotations={message.annotations} />
   );
 
   const renderContent = () => (
@@ -106,39 +119,84 @@ function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
     ))
   );
 
-  const renderActionButtons = () => (
-    message.role === "assistant" && (
-      <div className="pt-2 flex gap-1 items-center text-muted-foreground">
-        {!isLoading && (
-          <ButtonWithTooltip side="bottom" toolTipText="Copy">
-            <Button
-              onClick={handleCopy}
-              variant="ghost"
-              size="icon"
-              className="h-4 w-4"
-            >
-              {isCopied ? (
-                <CheckIcon className="w-3.5 h-3.5 transition-all" />
-              ) : (
-                <CopyIcon className="w-3.5 h-3.5 transition-all" />
-              )}
-            </Button>
-          </ButtonWithTooltip>
-        )}
-        {!isLoading && isLast && (
-          <ButtonWithTooltip side="bottom" toolTipText="Regenerate">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-4 w-4"
-              onClick={() => reload()}
-            >
-              <RefreshCcw className="w-3.5 h-3.5 scale-100 transition-all" />
-            </Button>
-          </ButtonWithTooltip>
-        )}
+  const renderToolInvocations = () => {
+    if (!message.toolInvocations?.length) return null;
+    return (
+      <div className="flex flex-col gap-1 w-full max-w-full my-2">
+        {message.toolInvocations.map((invocation) => (
+          <ToolCallBlock
+            key={invocation.toolCallId}
+            toolName={invocation.toolName}
+            input={JSON.stringify(invocation.args || {}, null, 2)}
+            output={'result' in invocation ? JSON.stringify(invocation.result, null, 2) : ''}
+            isLoading={!('result' in invocation)}
+          />
+        ))}
       </div>
-    )
+    );
+  };
+
+  const renderActionButtons = () => (
+    <div className={cn(
+      "pt-2 flex gap-1 items-center",
+      message.role === "user" ? "text-primary-foreground/70 justify-end" : "text-muted-foreground"
+    )}>
+      {message.role === "assistant" && !isLoading && thinkContent && (
+        <ButtonWithTooltip side="bottom" toolTipText={showRaw ? "Formatted view" : "Raw stream"}>
+          <Button
+            onClick={() => setShowRaw(!showRaw)}
+            variant="ghost"
+            size="icon"
+            className={`h-4 w-4 ${showRaw ? 'text-blue-500' : ''}`}
+          >
+            <Code2 className="w-3.5 h-3.5 transition-all" />
+          </Button>
+        </ButtonWithTooltip>
+      )}
+
+      {!isLoading && (
+        <ButtonWithTooltip side="bottom" toolTipText="Copy">
+          <Button
+            onClick={handleCopy}
+            variant="ghost"
+            size="icon"
+            className="h-4 w-4"
+          >
+            {isCopied ? (
+              <CheckIcon className="w-3.5 h-3.5 transition-all" />
+            ) : (
+              <CopyIcon className="w-3.5 h-3.5 transition-all" />
+            )}
+          </Button>
+        </ButtonWithTooltip>
+      )}
+
+      {message.role === "user" && !isLoading && setEditPrompt && (
+        <ButtonWithTooltip side="bottom" toolTipText="Edit & Resend">
+          <Button
+            onClick={() => setEditPrompt(message.content)}
+            variant="ghost"
+            size="icon"
+            className="h-4 w-4"
+          >
+            <SquarePen className="w-3.5 h-3.5 transition-all" />
+          </Button>
+        </ButtonWithTooltip>
+      )}
+
+      {message.role === "assistant" && !isLoading && isLast && (
+        <ButtonWithTooltip side="bottom" toolTipText="Regenerate">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-4 w-4"
+            onClick={() => reload()}
+          >
+            <RefreshCcw className="w-3.5 h-3.5 scale-100 transition-all" />
+          </Button>
+        </ButtonWithTooltip>
+      )}
+    </div>
   );
 
   return (
@@ -152,9 +210,19 @@ function ChatMessage({ message, isLast, isLoading, reload }: ChatMessageProps) {
           fallback={message.role === "user" ? userInitials : ""}
         />
         <ChatBubbleMessage>
-          {renderThinkingProcess()}
-          {renderAttachments()}
-          {renderContent()}
+          {message.role === "assistant" && showRaw ? (
+            <pre className="whitespace-pre-wrap font-mono text-xs text-muted-foreground leading-relaxed">
+              {message.content}
+            </pre>
+          ) : (
+            <>
+              {renderAnnotations()}
+              {renderThinkingProcess()}
+              {renderAttachments()}
+              {renderToolInvocations()}
+              {renderContent()}
+            </>
+          )}
           {renderActionButtons()}
         </ChatBubbleMessage>
       </ChatBubble>

@@ -7,7 +7,7 @@ import { Button, ButtonProps } from "../button";
 
 // ChatBubble
 const chatBubbleVariant = cva(
-  "flex gap-2 max-w-[80%] items-end relative group",
+  "flex gap-2.5 max-w-[82%] items-end relative group",
   {
     variants: {
       variant: {
@@ -82,12 +82,12 @@ const ChatBubbleAvatar: React.FC<ChatBubbleAvatarProps> = ({
 );
 
 // ChatBubbleMessage
-const chatBubbleMessageVariants = cva("p-4", {
+const chatBubbleMessageVariants = cva("px-4 py-3.5", {
   variants: {
     variant: {
       received:
-        "bg-secondary text-secondary-foreground rounded-r-lg rounded-tl-lg",
-      sent: "bg-primary text-primary-foreground rounded-l-lg rounded-tr-lg",
+        "bg-secondary/90 text-secondary-foreground rounded-2xl rounded-tl-md border border-border/45 shadow-sm",
+      sent: "bg-primary text-primary-foreground rounded-2xl rounded-tr-md shadow-[0_6px_18px_hsl(0_0%_0%_/_0.14)]",
     },
     layout: {
       default: "",
@@ -117,7 +117,7 @@ const ChatBubbleMessage = React.forwardRef<
     <div
       className={cn(
         chatBubbleMessageVariants({ variant, layout, className }),
-        "break-words max-w-full whitespace-pre-wrap"
+        "break-words max-w-full whitespace-pre-wrap leading-relaxed tracking-[-0.01em]"
       )}
       ref={ref}
       {...props}

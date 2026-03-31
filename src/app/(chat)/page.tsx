@@ -34,7 +34,7 @@ export default function Home() {
           id={id}
           initialMessages={[]}
           navCollapsedSize={10}
-          defaultLayout={[30, 160]}
+          defaultLayout={[14, 86]}
         />
         <DialogContent className="flex flex-col space-y-4">
           <DialogHeader className="space-y-2">

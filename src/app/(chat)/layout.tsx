@@ -28,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${spaceGrotesk.variable} antialiased font-[family-name:var(--font-space-grotesk)]`}>
+    <html lang="en" suppressHydrationWarning>
+      <body suppressHydrationWarning className={`${spaceGrotesk.variable} antialiased font-[family-name:var(--font-space-grotesk)]`}>
         <ThemeProvider attribute="class" defaultTheme="dark">
           {children}
           <Toaster />

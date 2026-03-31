@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MoreHorizontal, SquarePen, Trash2 } from "lucide-react";
+import { MoreHorizontal, SquarePen, Trash2, MessageSquare, Search, Cpu, Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Message } from "ai/react";
@@ -49,41 +49,80 @@ export function Sidebar({
 
   const chats = useChatStore((state) => state.chats);
   const handleDelete = useChatStore((state) => state.handleDelete);
+  const agentMode = useChatStore((state) => state.agentMode);
+  const setAgentMode = useChatStore((state) => state.setAgentMode);
+
+  const MODES = [
+    { value: "normal" as const, label: "Normal", icon: <MessageSquare className="w-3.5 h-3.5" /> },
+    { value: "research" as const, label: "Research", icon: <Search className="w-3.5 h-3.5" /> },
+    { value: "code" as const, label: "Code", icon: <Cpu className="w-3.5 h-3.5" /> },
+    { value: "agent" as const, label: "Agent", icon: <Bot className="w-3.5 h-3.5" /> },
+  ];
 
   return (
     <div
       data-collapsed={isCollapsed}
-      className="relative justify-between group lg:bg-zinc-50 lg:dark:bg-[#080808] border-r border-border/50 flex flex-col h-full gap-4 p-2 data-[collapsed=true]:p-2"
+      className="relative justify-between group bg-background/70 backdrop-blur-xl border border-border/30 rounded-2xl flex flex-col h-full gap-2 p-2.5 sm:p-3 overflow-hidden"
     >
-      <div className=" flex flex-col justify-between p-2 max-h-fit overflow-y-auto">
+      {/* Top fixed section (New Chat & Mode) */}
+      <div className="flex flex-col shrink-0">
+        {/* New Chat Button */}
         <Button
           onClick={() => {
             router.push("/");
-            if (closeSidebar) {
-              closeSidebar();
-            }
+            if (closeSidebar) closeSidebar();
           }}
-          variant="ghost"
-          className="flex justify-between w-full h-14 text-sm xl:text-lg font-normal items-center "
+          variant="outline"
+          className="flex justify-between w-full h-10 mb-4 rounded-xl border-border/60 bg-card/40 hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all font-medium"
         >
-          <div className="flex gap-3 items-center ">
+          <div className="flex gap-2 items-center">
             {!isCollapsed && !isMobile && (
               <Image
                 src="/localmind.png"
                 alt="LocalMind"
-                width={28}
-                height={28}
-                className="dark:invert hidden 2xl:block"
+                width={20}
+                height={20}
+                className="dark:invert opacity-80"
               />
             )}
-            New chat
+            <span className="text-sm">New chat</span>
           </div>
-          <SquarePen size={18} className="shrink-0 w-4 h-4" />
+          <SquarePen className="w-4 h-4 opacity-70" />
         </Button>
 
-        <div className="flex flex-col pt-10 gap-2">
-          <p className="pl-4 text-[10px] font-medium tracking-widest uppercase text-muted-foreground/60">Conversations</p>
-          <Suspense fallback>
+        {/* Mode selector */}
+        {!isCollapsed && !isMobile && (
+          <div className="flex flex-col mb-4">
+            <p className="px-2 text-[11px] font-semibold text-muted-foreground/70 tracking-wider uppercase mb-2">Mode</p>
+            <div className="grid grid-cols-2 gap-1 p-1 bg-muted/45 rounded-xl border border-border/30">
+              {MODES.map((mode) => {
+                const isActive = agentMode === mode.value;
+                return (
+                  <button
+                    key={mode.value}
+                    onClick={() => setAgentMode(mode.value)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium transition-all",
+                      isActive
+                        ? "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/5"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                    )}
+                  >
+                    <span className={isActive ? "text-primary" : "opacity-70"}>{mode.icon}</span>
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable conversation list */}
+      <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden sleek-scrollbar pl-1 pr-2 pb-2">
+        <div className="flex flex-col gap-1">
+          <p className="px-1 text-[11px] font-semibold text-muted-foreground/70 tracking-wider uppercase mb-1 mt-2">Conversations</p>
+          <Suspense fallback={<div className="p-4 text-xs text-muted-foreground text-center animate-pulse">Loading...</div>}>
             {chats &&
               Object.entries(chats)
                 .sort(
@@ -91,34 +130,38 @@ export function Sidebar({
                     new Date(b.createdAt).getTime() -
                     new Date(a.createdAt).getTime()
                 )
-                .map(([id, chat]) => (
+                .map(([id, chat]) => {
+                  const isActive = id === chatId;
+                  return (
                   <Link
                     key={id}
                     href={`/c/${id}`}
                     className={cn(
-                      {
-                        [buttonVariants({ variant: "secondaryLink" })]:
-                          id === chatId,
-                        [buttonVariants({ variant: "ghost" })]: id !== chatId,
-                      },
-                      "flex justify-between w-full h-14 text-base font-normal items-center "
+                      "group flex justify-between items-center w-full px-3 py-2.5 rounded-xl transition-all border border-transparent",
+                      isActive
+                        ? "bg-primary/10 text-primary font-medium border-primary/20 shadow-sm"
+                        : "text-foreground hover:bg-muted/60"
                     )}
                   >
-                    <div className="flex gap-3 items-center truncate">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium truncate max-w-[140px]">
-                          {chat.title ||
-                            (chat.messages.length > 0
-                              ? chat.messages[0].content.slice(0, 50)
-                              : "")}
-                        </span>
-                      </div>
+                    <div className="flex min-w-0 gap-2.5 items-center overflow-hidden pr-2">
+                      <MessageSquare className={cn("w-4 h-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground/60 group-hover:text-muted-foreground")} />
+                      <span className="text-sm truncate leading-tight">
+                        {chat.title ||
+                          (chat.messages.length > 0
+                            ? chat.messages[0].content.slice(0, 50)
+                            : "New Chat")}
+                      </span>
                     </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
-                          className="flex justify-end items-center"
+                          className={cn(
+                            "h-7 w-7 p-0 rounded-md flex justify-end items-center transition-all",
+                            isActive
+                              ? "opacity-100"
+                              : "opacity-0 group-hover:opacity-100"
+                          )}
                           onClick={(e) => e.stopPropagation()}
                         >
                           <MoreHorizontal size={15} className="shrink-0" />
@@ -162,12 +205,13 @@ export function Sidebar({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </Link>
-                ))}
+                  );
+                })}
           </Suspense>
         </div>
       </div>
 
-      <div className="justify-end px-2 py-2 w-full border-t">
+      <div className="justify-end px-2 py-2 w-full border-t border-border/40 mt-1">
         <UserSettings />
       </div>
     </div>

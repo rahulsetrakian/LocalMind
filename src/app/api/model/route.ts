@@ -3,14 +3,32 @@ export async function POST(req: Request) {
   const { name } = await req.json();
 
   const ollamaUrl = process.env.OLLAMA_URL;
+  if (!ollamaUrl) {
+    return new Response(JSON.stringify({ error: "OLLAMA_URL is not configured" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
-  const response = await fetch(ollamaUrl + "/api/pull", {
-    method: "POST",
-    body: JSON.stringify({ name }),
-  });
+  let response: Response;
+  try {
+    response = await fetch(ollamaUrl + "/api/pull", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: "Could not connect to Ollama" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
   if (!response.ok) {
-    throw new Error("Failed to pull model");
+    return new Response(JSON.stringify({ error: "Failed to pull model" }), {
+      status: response.status,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   const contentLength = response.headers.get("content-length");

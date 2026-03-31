@@ -12,6 +12,8 @@ import { Message, useChat } from "ai/react";
 import Chat, { ChatProps } from "./chat";
 import ChatList from "./chat-list";
 import { HamburgerMenuIcon } from "@radix-ui/react-icons";
+import useChatStore from "@/app/hooks/useChatStore";
+import { migrateLocalStorageToSqlite } from "@/lib/migrate-localStorage";
 
 interface ChatLayoutProps {
   defaultLayout: number[] | undefined;
@@ -22,7 +24,7 @@ interface ChatLayoutProps {
 type MergedProps = ChatLayoutProps & ChatProps;
 
 export function ChatLayout({
-  defaultLayout = [30, 160],
+  defaultLayout = [14, 86],
   defaultCollapsed = false,
   navCollapsedSize,
   initialMessages,
@@ -36,6 +38,16 @@ export function ChatLayout({
     return defaultCollapsed;
   });
   const [isMobile, setIsMobile] = useState(false);
+  const loadChats = useChatStore((state) => state.loadChats);
+  const chatsLoaded = useChatStore((state) => state.chatsLoaded);
+
+  // Hydrate chats from SQLite on mount (run migration first if needed)
+  useEffect(() => {
+    (async () => {
+      await migrateLocalStorageToSqlite();
+      await loadChats();
+    })();
+  }, [loadChats]);
 
   const handleCollapse = () => {
     setIsCollapsed(true);
@@ -74,7 +86,7 @@ export function ChatLayout({
           sizes
         )}`;
       }}
-      className="h-screen items-stretch"
+      className="app-shell h-screen items-stretch p-0"
     >
       <ResizablePanel
         defaultSize={defaultLayout[0]}
@@ -97,12 +109,14 @@ export function ChatLayout({
           chatId={id}
         />
       </ResizablePanel>
-      <ResizableHandle className={cn("hidden md:flex")} withHandle />
+      <ResizableHandle className={cn("hidden md:flex mx-0")} withHandle />
       <ResizablePanel
-        className="h-full w-full flex justify-center"
+        className="h-full w-full flex justify-start"
         defaultSize={defaultLayout[1]}
       >
-        <Chat id={id} initialMessages={initialMessages} isMobile={isMobile} />
+        <div className="h-full w-full">
+          <Chat id={id} initialMessages={initialMessages} isMobile={isMobile} />
+        </div>
       </ResizablePanel>
     </ResizablePanelGroup>
   );

@@ -19,6 +19,20 @@ export interface ChatProps {
   isMobile?: boolean;
 }
 
+function deriveChatTitle(content: string): string {
+  const singleLine = content
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[#>*_`~\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!singleLine) return "New Chat";
+
+  const clipped = singleLine.slice(0, 56).trim();
+  return clipped.length < singleLine.length ? `${clipped}…` : clipped;
+}
+
 export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
   const {
     messages,
@@ -45,15 +59,13 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
       if (!chat?.title) {
         const firstUserMsg = messages.find((m) => m.role === "user");
         if (firstUserMsg) {
-          const raw = firstUserMsg.content.slice(0, 60).trim();
-          const title = raw.length < firstUserMsg.content.length ? raw + "…" : raw;
-          setChatTitle(id, title);
+          setChatTitle(id, deriveChatTitle(firstUserMsg.content));
         }
       }
     },
     onError: (error) => {
-      router.replace("/");
       console.error(error.message);
+      toast.error("Generation ended early. Keeping conversation context so you can retry.");
     },
   });
 
@@ -68,7 +80,29 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
   const getChatById = useChatStore((state) => state.getChatById);
   const setChatTitle = useChatStore((state) => state.setChatTitle);
   const ragChunks = useChatStore((state) => state.ragChunks);
+  const searchEnabled = useChatStore((state) => state.searchEnabled);
+  const agentMode = useChatStore((state) => state.agentMode);
   const router = useRouter();
+
+  const releaseRunningModels = () => {
+    const payload = JSON.stringify({ all: true });
+
+    // Prefer sendBeacon for refresh/navigation safety.
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([payload], { type: "application/json" });
+      navigator.sendBeacon("/api/model/release", blob);
+      return;
+    }
+
+    void fetch("/api/model/release", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {
+      // Best-effort cleanup only.
+    });
+  };
 
   // Keyboard shortcuts: Ctrl+N = new chat, Ctrl+Shift+E = export chat
   useEffect(() => {
@@ -85,6 +119,23 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [messages]);
+
+  // If user refreshes or navigates away while streaming, request model unload.
+  useEffect(() => {
+    if (!isLoading) return;
+
+    const onBeforeUnload = () => {
+      releaseRunningModels();
+    };
+
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", onBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", onBeforeUnload);
+    };
+  }, [isLoading]);
 
   const handleExport = () => {
     if (!messages.length) return;
@@ -129,6 +180,9 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
       body: {
         selectedModel,
         systemPrompt: ragCtx ? `${systemPrompt}\n\n${ragCtx}` : systemPrompt,
+        searchEnabled,
+        chatId: id,
+        agentMode,
       },
       ...(base64Images && {
         data: { images: base64Images },
@@ -158,7 +212,15 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
 
     await append(
       { role: "user", content },
-      { body: { selectedModel, systemPrompt: ragCtx ? `${systemPrompt}\n\n${ragCtx}` : systemPrompt } }
+      {
+        body: {
+          selectedModel,
+          systemPrompt: ragCtx ? `${systemPrompt}\n\n${ragCtx}` : systemPrompt,
+          searchEnabled,
+          chatId: id,
+          agentMode,
+        },
+      }
     );
   };
 
@@ -185,11 +247,12 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
 
   const handleStop = () => {
     stop();
+    releaseRunningModels();
     saveMessages(id, [...messages]);
   };
 
   return (
-    <div className="flex flex-col w-full max-w-3xl h-full">
+    <div className="chat-canvas flex h-full w-full flex-col overflow-hidden">
       <ChatTopbar
         isLoading={isLoading}
         chatId={id}
@@ -199,30 +262,32 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
       />
 
       {messages.length === 0 ? (
-        <div className="flex flex-col h-full w-full items-center gap-6 justify-center px-4">
-          <Image
-            src="/localmind.png"
-            alt="LocalMind"
-            width={80}
-            height={80}
-            className="h-20 w-20 object-contain dark:invert drop-shadow-lg"
-          />
-          <p className="text-center text-xl font-semibold gradient-text tracking-tight">
-            How can I help you today?
-          </p>
+        <div className="flex flex-col h-full w-full items-center gap-8 justify-center px-5 md:px-8">
+          <div className="flex flex-col items-center gap-3">
+            <Image
+              src="/localmind.png"
+              alt="LocalMind"
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain dark:invert opacity-60"
+            />
+            <p className="text-center text-lg font-medium text-muted-foreground">
+              What would you like to explore?
+            </p>
+          </div>
 
           {/* Prompt template grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full max-w-xl">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full max-w-lg">
             {PROMPT_TEMPLATES.map((t) => (
               <motion.button
                 key={t.label}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => handleTemplateClick(t.prompt)}
-                className="flex flex-col items-start gap-1 p-3 rounded-lg border bg-card hover:bg-accent text-left transition-colors text-sm"
+                className="flex flex-col items-start gap-1.5 p-3 rounded-xl border border-border/40 bg-card/50 hover:bg-card hover:border-border/80 text-left transition-all duration-200 text-sm group"
               >
-                <span className="text-base">{t.icon}</span>
-                <span className="font-medium text-xs">{t.label}</span>
+                <span className="text-base opacity-70 group-hover:opacity-100 transition-opacity">{t.icon}</span>
+                <span className="font-medium text-xs text-muted-foreground group-hover:text-foreground transition-colors">{t.label}</span>
               </motion.button>
             ))}
           </div>
@@ -235,6 +300,7 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
             isLoading={isLoading}
             stop={handleStop}
             setInput={setInput}
+            hasHistory={messages.length > 0}
           />
         </div>
       ) : (
@@ -249,6 +315,7 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
               };
               return reload(requestOptions);
             }}
+            setEditPrompt={setInput}
           />
           <ChatBottombar
             input={input}
@@ -258,6 +325,7 @@ export default function Chat({ initialMessages, id, isMobile }: ChatProps) {
             isLoading={isLoading}
             stop={handleStop}
             setInput={setInput}
+            hasHistory={messages.length > 0}
           />
         </>
       )}

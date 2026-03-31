@@ -95,10 +95,14 @@
   /* ── Dot-matrix background for dark mode ──────────────────────── */
   .dark body {
     background-color: hsl(0 0% 4%);
-    background-image: radial-gradient(circle,
-        hsl(0 0% 22% / 0.55) 1px,
+    background-image:
+      radial-gradient(circle at 14% 12%, hsl(193 100% 56% / 0.12), transparent 34%),
+      radial-gradient(circle at 88% 8%, hsl(211 100% 61% / 0.08), transparent 28%),
+      radial-gradient(circle,
+        hsl(0 0% 22% / 0.5) 1px,
         transparent 1px);
-    background-size: 24px 24px;
+    background-size: auto, auto, 24px 24px;
+    background-attachment: fixed;
   }
 
   /* Selection */
@@ -115,6 +119,12 @@
 ::-webkit-scrollbar {
   width: 3px;
   height: 3px;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 ::-webkit-scrollbar-track {
@@ -134,6 +144,43 @@
 
 *:hover::-webkit-scrollbar-thumb:hover {
   background: hsl(0 0% 50% / 0.55);
+}
+
+/* Tiny, highly integrated sleek scrollbar for sidebars/lists */
+.sleek-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.3s ease;
+  scrollbar-gutter: stable;
+}
+
+.sleek-scrollbar:hover {
+  scrollbar-color: hsl(0 0% 50% / 0.3) transparent;
+}
+
+.sleek-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sleek-scrollbar::-webkit-scrollbar-track,
+.sleek-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+  display: none;
+}
+
+.sleek-scrollbar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.sleek-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: hsl(0 0% 55% / 0.38);
+}
+
+.sleek-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(0 0% 65% / 0.55);
 }
 
 /* ── Scroll anchor ────────────────────────────────────────────────── */
@@ -217,6 +264,54 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   App shell helpers
+───────────────────────────────────────────────────────────────────────────── */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.03), transparent 20%);
+  z-index: -1;
+}
+
+.chat-canvas {
+  position: relative;
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.82), hsl(0 0% 100% / 0.7));
+  border: 1px solid hsl(0 0% 0% / 0.08);
+  box-shadow:
+    0 18px 40px hsl(0 0% 0% / 0.08),
+    inset 0 1px 0 hsl(0 0% 100% / 0.82);
+  border-radius: 1rem;
+}
+
+.dark .chat-canvas {
+  background:
+    linear-gradient(180deg, hsl(0 0% 100% / 0.05), hsl(0 0% 100% / 0.025));
+  border: 1px solid hsl(0 0% 100% / 0.1);
+  box-shadow:
+    0 26px 44px hsl(0 0% 0% / 0.4),
+    inset 0 1px 0 hsl(0 0% 100% / 0.07);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.chat-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.08), transparent 22%);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    Code blocks in chat
 ───────────────────────────────────────────────────────────────────────────── */
 pre {
@@ -231,4 +326,68 @@ pre {
   background: hsl(0 0% 7%) !important;
   border: 1px solid hsl(0 0% 15%);
   border-radius: 0.6rem;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Markdown Tables (Beautiful & Elegant)
+───────────────────────────────────────────────────────────────────────────── */
+.prose table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1.5rem 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid hsl(0 0% 87%);
+  background: hsl(0 0% 100% / 0.6);
+}
+
+.dark .prose table {
+  border: 1px solid hsl(0 0% 100% / 0.1);
+  background: hsl(0 0% 10% / 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.prose th {
+  background: hsl(0 0% 95%);
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: hsl(0 0% 20%);
+  border-bottom: 1px solid hsl(0 0% 87%);
+}
+
+.dark .prose th {
+  background: hsl(0 0% 15% / 0.5);
+  color: hsl(0 0% 90%);
+  border-bottom: 1px solid hsl(0 0% 100% / 0.1);
+}
+
+.prose td {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid hsl(0 0% 87% / 0.5);
+  color: hsl(0 0% 30%);
+  transition: background-color 0.2s ease;
+}
+
+.dark .prose td {
+  border-bottom: 1px solid hsl(0 0% 100% / 0.05);
+  color: hsl(0 0% 70%);
+}
+
+.prose tr:last-child td {
+  border-bottom: none;
+}
+
+.prose tbody tr:hover td {
+  background: hsl(0 0% 90% / 0.3);
+  color: hsl(0 0% 10%);
+}
+
+.dark .prose tbody tr:hover td {
+  background: hsl(0 0% 100% / 0.05);
+  color: hsl(0 0% 95%);
 }
